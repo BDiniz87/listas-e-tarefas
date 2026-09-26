@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listas & Tarefas</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="main.js"></script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📋</text></svg>">
+</head>
+<body>
+    <div id="auth-container" class="auth-container">
+        <div class="auth-card">
+            <h1>📋 Listas & Tarefas</h1>
+            <p>Organize a sua rotina e compartilhe listas em tempo real.</p>
+            <button id="google-login-btn" class="google-btn">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google Logo">
+                Entrar com o Google
+            </button>
+        </div>
+    </div>
+    <div id="app-container" class="app-container hidden">
+        <header class="app-header">
+            <div class="user-profile">
+                <img id="user-photo" class="user-avatar" src="" alt="Foto do perfil">
+                <div class="user-info">
+                    <span id="user-name" class="user-name">Utilizador</span>
+                    <span id="user-email" class="user-email">email@exemplo.com</span>
+                </div>
+            </div>
+            <button id="logout-btn" class="btn-logout">Sair 🚪</button>
+        </header>
+        <div id="empty-state" class="empty-state hidden">
+            <div class="empty-card">
+                <h2>Nenhuma lista encontrada 📝</h2>
+                <p>Crie a sua primeira lista!</p>
+                <button id="create-first-list-btn" class="btn-primary">+ Criar Primeira Lista</button>
+            </div>
+        </div>
+
+        <main id="list-content">
+            
+            <div class="list-bar">
+                <div class="list-selector-container">
+                    <select id="list-select" class="list-select">
+                        
+                    </select>
+                    <button id="new-list-btn" class="btn-action">+ Nova Lista</button>
+                    <button id="edit-list-btn" class="btn-icon" title="Renomear Lista">✏️</button>
+                    <button id="delete-list-btn" class="btn-icon btn-danger" title="Excluir Lista">🗑️</button>
+                </div>
+
+                <div id="list-members-container" class="list-members-container hidden">
+                    <div id="members-list" class="members-list"></div>
+                    <div class="members-actions">
+                        <button id="share-list-btn" class="btn-action">👥 Compartilhar</button>
+                        <button id="leave-list-btn" class="btn-action btn-danger hidden">Sair da Lista</button>
+                    </div>
+                </div>
+            </div>
+
+            <form id="item-form" class="item-form">
+                <input
+                    type="text"
+                    id="item-input"
+                    placeholder="Adicionar novo item..."
+                    autocomplete="off"
+                    required
+                >
+                <button type="submit" class="btn-primary">Adicionar</button>
+            </form>
+
+            <div class="filter-container">
+                <button class="filter-btn active" data-filter="all">Todas</button>
+                <button class="filter-btn" data-filter="pending">Pendentes</button>
+                <button class="filter-btn" data-filter="completed">Concluídas</button>
+            </div>
+
+            <ul id="items-list" class="items-list">
+                
+            </ul>
+        </main>
+
+        <footer class="app-footer">
+            Desenvolvido por Bruno Diniz • v1.0
+        </footer>
+    </div>
+
+</body>
+</html>
