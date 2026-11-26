@@ -56,6 +56,13 @@ let unsubscribeLists = null;
 let currentFilter = 'all';
 let unsubscribeItems = null;
 
+// Armazena as listas e tarefas carregadas do Firestore.
+let cachedLists = [];
+let cachedItems = [];
+
+// Identifica qual lista está sendo monitorada.
+let listeningListId = null;
+
 googleLoginBtn.addEventListener('click', async () => {
     try {
         await signInWithPopup(auth, googleProvider);
@@ -92,7 +99,27 @@ onAuthStateChanged(auth, (user) => {
         currentUser = null;
         currentListId = null;
 
-        if (unsubscribeLists) unsubscribeLists();
+        // Limpa os dados armazenados em memória.
+        cachedLists = [];
+        cachedItems = [];
+        listeningListId = null;
+
+        // Encerra a escuta das listas.
+        if (unsubscribeLists) {
+            unsubscribeLists();
+            unsubscribeLists = null;
+        }
+
+        // Encerra a escuta das tarefas.
+        if (unsubscribeItems) {
+            unsubscribeItems();
+            unsubscribeItems = null;
+        }
+
+        // Limpa os dados exibidos na interface.
+        listSelect.innerHTML = "";
+        itemsList.innerHTML = "";
+        membersList.innerHTML = "";
 
         authContainer.classList.remove('hidden');
         appContainer.classList.add('hidden');
@@ -103,49 +130,69 @@ onAuthStateChanged(auth, (user) => {
 function listenToUserLists() {
     if (!currentUser) return;
 
+    // Encerra a escuta anterior.
+    if (unsubscribeLists) {
+        unsubscribeLists();
+        unsubscribeLists = null;
+    }
+
     const q = query(
         collection(db, "lists"),
         where("members", "array-contains", currentUser.email.toLowerCase())
     );
 
     unsubscribeLists = onSnapshot(q, (snapshot) => {
+
+        // Atualiza as listas armazenadas em memória.
+        cachedLists = snapshot.docs.map(docSnap => ({
+            id: docSnap.id,
+            ...docSnap.data()
+        }));
+
         listSelect.innerHTML = "";
 
-        if (snapshot.empty) {
+        // Verifica se o usuário possui listas.
+        if (cachedLists.length === 0) {
             currentListId = null;
-            emptyState.classList.remove('hidden');
-            listContent.classList.add('hidden');
-        } else {
-            emptyState.classList.add('hidden');
-            listContent.classList.remove('hidden');
 
-            const lists = [];
-            snapshot.forEach((docSnap) => {
-                lists.push({ id: docSnap.id, ...docSnap.data() });
-            });
-
-            lists.forEach((list) => {
-                const option = document.createElement('option');
-                option.value = list.id;
-                option.textContent = list.title;
-                listSelect.appendChild(option);
-            });
-
-            if (currentListId && lists.some(l => l.id === currentListId)) {
-                listSelect.value = currentListId;
-            } else {
-                currentListId = lists[0].id;
-                listSelect.value = currentListId;
-            }
-
-            currentListId = listSelect.value;
             listenToCurrentListItems();
 
-            const activeListData = lists.find(l => l.id === currentListId);
-            if (activeListData) {
-                renderListMembers(activeListData);
-            }
+            membersList.innerHTML = "";
+            listMembersContainer.classList.add('hidden');
+
+            emptyState.classList.remove('hidden');
+            listContent.classList.add('hidden');
+
+            return;
         }
+
+        emptyState.classList.add('hidden');
+        listContent.classList.remove('hidden');
+
+        // Preenche o seletor de listas.
+        cachedLists.forEach(list => {
+            const option = document.createElement('option');
+            option.value = list.id;
+            option.textContent = list.title;
+            listSelect.appendChild(option);
+        });
+
+        // Mantém a lista selecionada, caso ainda exista.
+        if (!cachedLists.some(list => list.id === currentListId)) {
+            currentListId = cachedLists[0].id;
+        }
+
+        listSelect.value = currentListId;
+
+        // Atualiza as tarefas e os membros.
+        listenToCurrentListItems();
+
+        const activeListData = cachedLists.find(
+            list => list.id === currentListId
+        );
+
+        renderListMembers(activeListData);
+
     }, (error) => {
         console.error("Erro ao buscar listas: ", error);
     });
@@ -212,41 +259,86 @@ deleteListBtn.addEventListener('click', deleteCurrentList);
 
 listSelect.addEventListener('change', (e) => {
     currentListId = e.target.value;
-    console.log("Usuário alterou para a lista:", currentListId);
+
+    // Atualiza a escuta das tarefas.
     listenToCurrentListItems();
-    listenToUserLists();
+
+    // Busca os membros nos dados já carregados.
+    const activeListData = cachedLists.find(
+        list => list.id === currentListId
+    );
+
+    renderListMembers(activeListData);
 });
 
 function listenToCurrentListItems() {
-    if (unsubscribeItems) unsubscribeItems();
 
-    if (!currentListId) {
-        itemsList.innerHTML = '';
+    // Evita reiniciar a escuta da mesma lista.
+    if (
+        currentListId &&
+        listeningListId === currentListId &&
+        unsubscribeItems
+    ) {
         return;
     }
 
+    // Encerra a escuta da lista anterior.
+    if (unsubscribeItems) {
+        unsubscribeItems();
+        unsubscribeItems = null;
+    }
+
+    // Limpa os dados da lista anterior.
+    cachedItems = [];
+    listeningListId = null;
+    itemsList.innerHTML = '';
+
+    if (!currentListId) return;
+
+    const listId = currentListId;
+
     const q = query(
         collection(db, "items"),
-        where("listId", "==", currentListId),
+        where("listId", "==", listId)
     );
 
+    listeningListId = listId;
+
     unsubscribeItems = onSnapshot(q, (snapshot) => {
-        itemsList.innerHTML = '';
 
-        const items = [];
-        snapshot.forEach((docSnap) => {
-            items.push({ id: docSnap.id, ...docSnap.data() });
-        });
+        // Ignora resultados de uma lista anterior.
+        if (currentListId !== listId) return;
 
-        items.sort((a, b) => {
-            const timeA = a.createdAt ? a.createdAt.toMillis() : Date.now();
-            const timeB = b.createdAt ? b.createdAt.toMillis() : Date.now();
+        // Atualiza as tarefas armazenadas em memória.
+        cachedItems = snapshot.docs.map(docSnap => ({
+            id: docSnap.id,
+            ...docSnap.data()
+        }));
+
+        // Ordena as tarefas por data de criação.
+        cachedItems.sort((a, b) => {
+            const timeA = a.createdAt
+                ? a.createdAt.toMillis()
+                : Date.now();
+
+            const timeB = b.createdAt
+                ? b.createdAt.toMillis()
+                : Date.now();
+
             return timeB - timeA;
         });
 
-        renderItems(items);
+        renderItems(cachedItems);
+
     }, (error) => {
         console.error("Erro ao buscar itens da lista: ", error);
+
+        if (listeningListId === listId) {
+            unsubscribeItems = null;
+            listeningListId = null;
+            cachedItems = [];
+            itemsList.innerHTML = '';
+        }
     });
 }
 
@@ -344,8 +436,9 @@ filterButtons.forEach(button => {
         filterButtons.forEach(btn => btn.classList.remove('active'));
         button.classList.add('active');
         currentFilter = button.getAttribute('data-filter');
-        
-        listenToCurrentListItems();
+
+        // Aplica o filtro aos dados armazenados em memória.
+        renderItems(cachedItems);
     });
 });
 
