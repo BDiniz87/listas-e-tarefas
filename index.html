@@ -6,12 +6,13 @@
     <title>Listas & Tarefas</title>
     <link rel="stylesheet" href="style.css">
     <script type="module" src="./js/main.js"></script>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📋</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2212%22%20fill%3D%22%232563eb%22/%3E%3Cpath%20d%3D%22m12%2024%208%208%2016-17%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 </head>
 <body>
     <div id="auth-container" class="auth-container">
         <div class="auth-card">
-            <h1>📋 Listas & Tarefas</h1>
+            <div class="brand-mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="m8 12 2 2 6-6M8 17h8"/></svg></div>
+            <h1>Listas &amp; Tarefas</h1>
             <p>Organize a sua rotina e compartilhe listas em tempo real.</p>
             <button id="google-login-btn" class="google-btn">
                 <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google Logo">
@@ -20,6 +21,7 @@
         </div>
     </div>
     <div id="app-container" class="app-container hidden">
+        <div class="brand-header"><div class="brand-mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="m8 12 2 2 6-6M8 17h8"/></svg></div><div><h1>Listas &amp; Tarefas</h1><p>Organize seu dia, juntos.</p></div></div>
         <header class="app-header">
             <div class="user-profile">
                 <img id="user-photo" class="user-avatar" src="" alt="Foto do perfil">
@@ -28,33 +30,34 @@
                     <span id="user-email" class="user-email">email@exemplo.com</span>
                 </div>
             </div>
-            <button id="logout-btn" class="btn-logout">Sair 🚪</button>
+            <button id="logout-btn" class="btn-logout"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M9 12h11m-4-4 4 4-4 4"/></svg> Sair</button>
         </header>
         <div id="empty-state" class="empty-state hidden">
             <div class="empty-card">
-                <h2>Nenhuma lista encontrada 📝</h2>
+                <h2>Nenhuma lista encontrada</h2>
                 <p>Crie a sua primeira lista!</p>
-                <button id="create-first-list-btn" class="btn-primary">+ Criar Primeira Lista</button>
+                <button id="create-first-list-btn" class="btn-primary"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Criar primeira lista</button>
             </div>
         </div>
 
         <main id="list-content">
             
             <div class="list-bar">
+                <label class="section-label" for="list-select">Sua lista</label>
                 <div class="list-selector-container">
                     <select id="list-select" class="list-select">
                         
                     </select>
-                    <button id="new-list-btn" class="btn-action">+ Nova Lista</button>
-                    <button id="edit-list-btn" class="btn-icon" title="Renomear Lista">✏️</button>
-                    <button id="delete-list-btn" class="btn-icon btn-danger" title="Excluir Lista">🗑️</button>
+                    <button id="new-list-btn" class="btn-action"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Nova lista</button>
+                    <button id="edit-list-btn" class="btn-icon" title="Renomear Lista" aria-label="Renomear lista"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L20 8a2 2 0 0 0-4-4L5 15z"/></svg></button>
+                    <button id="delete-list-btn" class="btn-icon btn-danger" title="Excluir Lista" aria-label="Excluir lista"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
                 </div>
 
                 <div id="list-members-container" class="list-members-container hidden">
                     <div id="members-list" class="members-list"></div>
                     <div class="members-actions">
-                        <button id="share-list-btn" class="btn-action">👥 Compartilhar</button>
-                        <button id="leave-list-btn" class="btn-action btn-danger hidden">Sair da Lista</button>
+                        <button id="share-list-btn" class="btn-action"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M19 8v6m-3-3h6"/></svg> Compartilhar</button>
+                        <button id="leave-list-btn" class="btn-action btn-danger hidden"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M9 12h11m-4-4 4 4-4 4"/></svg> Sair da lista</button>
                     </div>
                 </div>
             </div>
@@ -63,11 +66,12 @@
                 <input
                     type="text"
                     id="item-input"
+                    aria-label="Nova tarefa"
                     placeholder="Adicionar novo item..."
                     autocomplete="off"
                     required
                 >
-                <button type="submit" class="btn-primary">Adicionar</button>
+                <button type="submit" class="btn-primary"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Adicionar</button>
             </form>
 
             <div class="filter-container">
@@ -82,7 +86,7 @@
         </main>
 
         <footer class="app-footer">
-            Desenvolvido por Bruno Diniz • v1.0
+            Desenvolvido por <a href="https://bdiniz.com.br" target="_blank" rel="noopener noreferrer">Bruno Diniz</a> • v1.0
         </footer>
     </div>
 
