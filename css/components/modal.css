@@ -1,0 +1,284 @@
+
+/* Estrutura principal */
+
+.app-modal {
+    --modal-accent: #2563eb;
+
+    position: fixed;
+    inset: 0;
+
+    width: min(440px, calc(100% - 32px));
+    max-width: 440px;
+    max-height: calc(100dvh - 32px);
+
+    margin: auto;
+    padding: 0;
+
+    box-sizing: border-box;
+
+    background: var(--bg-card, #ffffff);
+    color: var(--text-primary, #17243b);
+
+    border: 1px solid var(--border-color, #dce3ee);
+    border-radius: 20px;
+
+    box-shadow: 0 24px 70px #0003;
+
+    overflow-y: auto;
+}
+
+/* Fundo da janela */
+
+.app-modal::backdrop {
+    background: rgba(10, 18, 32, .55);
+    backdrop-filter: blur(3px);
+}
+
+/* Animação de abertura */
+
+.app-modal[open] {
+    animation: modal-enter .2s ease-out;
+}
+
+@keyframes modal-enter {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Conteúdo */
+
+.modal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    padding: 24px;
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Ícone */
+
+.modal-icon {
+    display: grid;
+    place-items: center;
+
+    width: 46px;
+    height: 46px;
+
+    background: #2563eb18;
+    color: var(--accent-text, #2563eb);
+
+    border-radius: 12px;
+
+    font-size: 25px;
+    font-weight: 600;
+}
+
+/* Botão de fechamento */
+
+.modal-close {
+    display: grid;
+    place-items: center;
+
+    width: 40px;
+    height: 40px;
+
+    padding: 0;
+
+    background: transparent;
+    color: var(--text-secondary, #64748b);
+
+    border: 0;
+    border-radius: 10px;
+
+    font-size: 26px;
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    background: var(--bg-main, #f3f6fb);
+}
+
+/* Textos */
+
+.modal-title {
+    margin: 0;
+
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.modal-description {
+    margin: 0;
+
+    color: var(--text-secondary, #53647b);
+
+    font-size: .92rem;
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+}
+
+.modal-description:empty {
+    display: none;
+}
+
+/* Campo de preenchimento */
+
+.modal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    margin-top: 4px;
+}
+
+.modal-field[hidden] {
+    display: none;
+}
+
+.modal-label {
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.modal-input {
+    width: 100%;
+    min-height: 48px;
+
+    padding: 12px;
+
+    box-sizing: border-box;
+
+    background: var(--bg-main, #f3f6fb);
+    color: var(--text-primary, #17243b);
+
+    border: 1px solid var(--border-color, #dce3ee);
+    border-radius: 10px;
+
+    font: inherit;
+    font-size: 16px;
+}
+
+.modal-input:focus {
+    outline: 2px solid var(--modal-accent);
+    outline-offset: 1px;
+}
+
+.modal-input[aria-invalid="true"] {
+    border-color: var(--danger, #dc2626);
+}
+
+.modal-error {
+    margin: 0;
+
+    color: var(--danger, #b91c1c);
+
+    font-size: .8rem;
+}
+
+.modal-error:empty {
+    display: none;
+}
+
+/* Botões de ação */
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+
+    margin-top: 8px;
+}
+
+.modal-btn {
+    min-height: 44px;
+
+    padding: 10px 16px;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: background .15s, filter .15s;
+}
+
+.modal-cancel {
+    background: var(--bg-card, #ffffff);
+    color: var(--text-primary, #17243b);
+
+    border-color: var(--border-color, #dce3ee);
+}
+
+.modal-cancel:hover {
+    background: var(--bg-main, #f3f6fb);
+}
+
+.modal-confirm {
+    background: var(--modal-accent);
+    color: #ffffff;
+}
+
+.modal-confirm:hover {
+    filter: brightness(.9);
+}
+
+.modal-btn:focus-visible,
+.modal-close:focus-visible {
+    outline: 2px solid var(--modal-accent);
+    outline-offset: 3px;
+}
+
+/* Operações destrutivas */
+
+.modal-danger {
+    --modal-accent: #dc2626;
+}
+
+.modal-danger .modal-icon {
+    background: #dc262618;
+    color: var(--danger, #dc2626);
+}
+
+/* Responsividade */
+
+@media (max-width: 600px) {
+
+    .modal-form {
+        padding: 20px;
+    }
+
+    .modal-actions .modal-btn {
+        flex: 1;
+    }
+}
+
+/* Acessibilidade */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .app-modal[open] {
+        animation: none;
+    }
+
+    .modal-btn {
+        transition: none;
+    }
+}

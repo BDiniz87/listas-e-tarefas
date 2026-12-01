@@ -185,6 +185,7 @@ function renderItems(items) {
     });
 }
 
+
 // Adiciona uma nova tarefa.
 async function addItem(event) {
     event.preventDefault();
@@ -197,20 +198,41 @@ async function addItem(event) {
         !state.currentUser
     ) return;
 
+    const listId = state.currentListId;
+    const user = state.currentUser;
+
+    // Limpa imediatamente o campo.
+    itemInput.value = '';
+
+    // Mantém o foco para cadastrar outra tarefa.
+    itemInput.focus();
+
     try {
         await addDoc(collection(db, "items"), {
             text: text,
             completed: false,
-            listId: state.currentListId,
-            createdBy: state.currentUser.uid,
-            authorName: state.currentUser.displayName || "Usuário",
+            listId: listId,
+            createdBy: user.uid,
+            authorName: user.displayName || "Usuário",
             createdAt: serverTimestamp()
         });
 
-        itemInput.value = '';
-
     } catch (error) {
-        handleError(error, "Erro ao salvar o item.");
+
+        // Recupera o texto em caso de falha,
+        // sem sobrescrever uma nova tarefa digitada.
+        if (
+            !itemInput.value &&
+            state.currentListId === listId &&
+            state.currentUser?.uid === user.uid
+        ) {
+            itemInput.value = text;
+        }
+
+        handleError(
+            error,
+            `Não foi possível salvar a tarefa "${text}".`
+        );
     }
 }
 

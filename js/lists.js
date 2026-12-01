@@ -18,6 +18,9 @@ import {
     writeBatch
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
+import { showPrompt, showConfirm } from './components/modal.js';
+import { showToast } from './components/toast.js';
+
 // Elementos da interface.
 const emptyState = document.getElementById('empty-state');
 const listContent = document.getElementById('list-content');
@@ -153,28 +156,37 @@ function renderLists() {
 async function createNewList() {
     if (!state.currentUser) return;
 
-    const listName = prompt(
-        "Digite o nome da nova lista (ex: Mercado, Casa, Trabalho):"
-    );
+    const user = state.currentUser;
 
-    if (!listName || !listName.trim()) return;
+    const listName = await showPrompt({
+        title: 'Nova lista',
+        message: 'Crie uma lista para organizar suas tarefas.',
+        label: 'Nome da lista',
+        placeholder: 'Ex.: Compras do mês',
+        confirmText: 'Criar lista'
+    });
+
+    if (!listName || state.currentUser?.uid !== user.uid) return;
 
     try {
         const newListRef = await addDoc(collection(db, "lists"), {
             title: listName.trim(),
-            createdBy: state.currentUser.uid,
-            members: [state.currentUser.email.toLowerCase()],
+            createdBy: user.uid,
+            members: [user.email.toLowerCase()],
             createdAt: serverTimestamp()
         });
 
+        if (state.currentUser?.uid !== user.uid) return;
+
         state.currentListId = newListRef.id;
 
-        // Atualiza a seleção caso o listener já tenha recebido a lista.
         if (state.cachedLists.some(
             list => list.id === newListRef.id
         )) {
             renderLists();
         }
+
+        showToast('Lista criada com sucesso!', 'success');
 
     } catch (error) {
         handleError(
@@ -190,21 +202,26 @@ async function editCurrentList() {
 
     if (!isListOwner(list)) return;
 
-    const newName = prompt(
-        "Digite o novo nome para esta lista:",
-        list.title
-    );
+    const newName = await showPrompt({
+        title: 'Renomear lista',
+        message: 'Escolha um novo nome para sua lista.',
+        label: 'Nome da lista',
+        value: list.title,
+        confirmText: 'Salvar alterações'
+    });
 
     if (
         !newName ||
-        !newName.trim() ||
-        newName.trim() === list.title
+        newName === list.title ||
+        !isListOwner(list)
     ) return;
 
     try {
         await updateDoc(doc(db, "lists", list.id), {
             title: newName.trim()
         });
+
+        showToast('Lista renomeada com sucesso!', 'success');
 
     } catch (error) {
         handleError(
@@ -220,17 +237,18 @@ async function deleteCurrentList() {
 
     if (!isListOwner(list)) return;
 
-    const confirmDelete = confirm(
-        `Deseja excluir a lista "${list.title}" e todas as suas tarefas?\n\n` +
-        "Esta ação não pode ser desfeita."
-    );
+    const confirmed = await showConfirm({
+        title: 'Excluir lista?',
+        message: `A lista "${list.title}" e todas as suas tarefas serão excluídas permanentemente. Esta ação não pode ser desfeita.`,
+        confirmText: 'Excluir lista',
+        variant: 'danger'
+    });
 
-    if (!confirmDelete) return;
+    if (!confirmed || !isListOwner(list)) return;
 
     deleteListBtn.disabled = true;
 
     try {
-        // Busca as tarefas diretamente no servidor.
         const itemsQuery = query(
             collection(db, "items"),
             where("listId", "==", list.id)
@@ -238,31 +256,27 @@ async function deleteCurrentList() {
 
         const itemsSnapshot = await getDocsFromServer(itemsQuery);
 
-        // Reserva uma operação do lote para excluir a lista.
         if (itemsSnapshot.size > 499) {
-            alert(
-                "Esta lista possui muitas tarefas. " +
-                "Exclua algumas tarefas antes de continuar."
+            showToast(
+                'Esta lista possui muitas tarefas. Exclua algumas antes de continuar.',
+                'warning',
+                6000
             );
 
             return;
         }
 
-        // Cria um lote de operações atômicas.
         const batch = writeBatch(db);
 
-        // Adiciona a exclusão de cada tarefa ao lote.
         itemsSnapshot.forEach(itemDoc => {
             batch.delete(itemDoc.ref);
         });
 
-        // Adiciona a exclusão da própria lista.
         batch.delete(doc(db, "lists", list.id));
 
-        // Executa todas as exclusões juntas.
         await batch.commit();
 
-        // O listener atualizará a interface automaticamente.
+        showToast('Lista excluída com sucesso!', 'success');
 
     } catch (error) {
         handleError(

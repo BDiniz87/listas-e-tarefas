@@ -9,6 +9,9 @@ import {
     arrayRemove
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
+import { showPrompt, showConfirm } from './components/modal.js';
+import { showToast } from './components/toast.js';
+
 // Elementos da interface.
 const listMembersContainer = document.getElementById('list-members-container');
 const membersList = document.getElementById('members-list');
@@ -108,32 +111,47 @@ async function shareList() {
 
     if (!isListOwner(list)) return;
 
-    const emailInput = prompt(
-        "Digite o e-mail da pessoa que deseja convidar para esta lista:"
-    );
+    const emailInput = await showPrompt({
+        title: 'Compartilhar lista',
+        message: `Adicione uma pessoa à lista "${list.title}".`,
+        label: 'E-mail',
+        inputType: 'email',
+        autocomplete: 'email',
+        placeholder: 'nome@email.com',
+        confirmText: 'Compartilhar',
 
-    if (!emailInput || !emailInput.trim()) return;
+        validate: value => {
+            const email = value.trim().toLowerCase();
+
+            if (!isValidEmail(email)) {
+                return 'Digite um endereço de e-mail válido.';
+            }
+
+            const updatedList = state.cachedLists.find(
+                item => item.id === list.id
+            );
+
+            if (updatedList?.members.includes(email)) {
+                return 'Este usuário já faz parte da lista.';
+            }
+
+            return null;
+        }
+    });
+
+    if (!emailInput || !isListOwner(list)) return;
 
     const targetEmail = emailInput.trim().toLowerCase();
-
-    // Verifica o formato do e-mail.
-    if (!isValidEmail(targetEmail)) {
-        alert("Digite um endereço de e-mail válido.");
-        return;
-    }
-
-    // Evita compartilhar a lista com um membro existente.
-    if (list.members.includes(targetEmail)) {
-        alert("Este usuário já faz parte da lista.");
-        return;
-    }
 
     try {
         await updateDoc(doc(db, "lists", list.id), {
             members: arrayUnion(targetEmail)
         });
 
-        alert(`Lista compartilhada com ${targetEmail}!`);
+        showToast(
+            `Lista compartilhada com ${targetEmail}!`,
+            'success'
+        );
 
     } catch (error) {
         handleError(
@@ -151,15 +169,23 @@ async function removeMember(email) {
 
     const currentEmail = state.currentUser.email.toLowerCase();
 
-    // Impede que o proprietário remova a si mesmo.
     if (email === currentEmail) return;
 
-    if (!confirm(`Remover ${email} desta lista?`)) return;
+    const confirmed = await showConfirm({
+        title: 'Remover membro?',
+        message: `${email} perderá o acesso à lista "${list.title}".`,
+        confirmText: 'Remover membro',
+        variant: 'danger'
+    });
+
+    if (!confirmed || !isListOwner(list)) return;
 
     try {
         await updateDoc(doc(db, "lists", list.id), {
             members: arrayRemove(email)
         });
+
+        showToast('Membro removido com sucesso!', 'success');
 
     } catch (error) {
         handleError(
@@ -172,21 +198,30 @@ async function removeMember(email) {
 // Permite que um membro saia de uma lista compartilhada.
 async function leaveList() {
     const list = getCurrentList();
+    const user = state.currentUser;
 
-    if (!list || !state.currentUser || isListOwner(list)) return;
+    if (!list || !user || isListOwner(list)) return;
 
-    if (!confirm(
-        "Tem certeza que deseja sair desta lista compartilhada?"
-    )) return;
+    const confirmed = await showConfirm({
+        title: 'Sair da lista?',
+        message: `Você perderá o acesso à lista "${list.title}".`,
+        confirmText: 'Sair da lista',
+        variant: 'danger'
+    });
+
+    if (
+        !confirmed ||
+        state.currentUser?.uid !== user.uid
+    ) return;
 
     try {
         await updateDoc(doc(db, "lists", list.id), {
             members: arrayRemove(
-                state.currentUser.email.toLowerCase()
+                user.email.toLowerCase()
             )
         });
 
-        // O listener de listas atualizará a seleção automaticamente.
+        showToast('Você saiu da lista.', 'info');
 
     } catch (error) {
         handleError(
