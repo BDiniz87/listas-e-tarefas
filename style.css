@@ -92,7 +92,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .toggle-checkbox:checked::after { content: ''; width: 9px; height: 5px; border-left: 2px solid var(--bg-card); border-bottom: 2px solid var(--bg-card); transform: rotate(-45deg) translateY(-1px); }
 .item-text { overflow-wrap: anywhere; }
 .item-row.completed .item-text { text-decoration: line-through; color: var(--text-secondary); }
-.delete-btn { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: transparent; color: var(--text-secondary); font-size: 0; }
+.edit-item-btn,.delete-btn { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: transparent; color: var(--text-secondary); font-size: 0; }
 .delete-btn::before { content: ''; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'/%3E%3C/svg%3E") center / contain no-repeat; }
 .delete-btn:hover { color: var(--danger); background: var(--bg-main); }
 .empty-state { display: flex; justify-content: center; padding: 24px 0; }
@@ -107,3 +107,25 @@ button:disabled { opacity: .55; cursor: wait; }
     .filter-btn { font-size: .88rem; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition: none !important; } }
+
+/* Ações das tarefas */
+.item-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+.edit-item-btn:hover { color: var(--accent-text); background: var(--accent-soft); }
+
+/* Limpeza de tarefas concluídas */
+
+.completed-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -8px;
+    margin-bottom: 24px;
+}
+
+.completed-actions .btn-action {
+    font-size: .82rem;
+}
+
+.completed-actions .icon {
+    width: 17px;
+    height: 17px;
+}
