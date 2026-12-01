@@ -129,3 +129,96 @@ button:disabled { opacity: .55; cursor: wait; }
     width: 17px;
     height: 17px;
 }
+
+/* Progresso da lista */
+
+.list-progress {
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 13px;
+    box-shadow: var(--shadow-sm);
+}
+
+.progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.progress-title {
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.progress-percent {
+    color: var(--success);
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.progress-track {
+    height: 8px;
+    overflow: hidden;
+    background: var(--border-color);
+    border-radius: 999px;
+}
+
+.progress-fill {
+    width: 0;
+    height: 100%;
+    background: var(--success);
+    border-radius: 999px;
+    transition: width .3s ease;
+}
+
+.progress-description {
+    margin-top: 8px;
+    color: var(--text-secondary);
+    font-size: .78rem;
+}
+
+/* Ordenação das tarefas */
+
+.sort-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.sort-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    font-size: .82rem;
+    font-weight: 600;
+}
+
+.sort-label .icon {
+    width: 18px;
+    height: 18px;
+}
+
+.sort-select {
+    min-width: 0;
+    max-width: 65%;
+    min-height: 40px;
+    padding: 8px 10px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sort-select:hover {
+    border-color: var(--primary-color);
+}

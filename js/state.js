@@ -5,8 +5,9 @@ export const state = {
     currentUser: null,
     currentListId: null,
 
-    // Filtro de tarefas selecionado.
+    // Preferências de visualização.
     currentFilter: 'all',
+    currentSort: 'pending',
 
     // Funções de encerramento dos listeners.
     unsubscribeLists: null,
@@ -18,5 +19,4 @@ export const state = {
 
     // Identifica a lista monitorada atualmente.
     listeningListId: null
-
 };

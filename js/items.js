@@ -3,7 +3,12 @@ import { state } from './state.js';
 import { escapeHtml, handleError } from './utils.js';
 import { showPrompt, showConfirm } from './components/modal.js';
 import { showToast } from './components/toast.js';
-
+import {
+    sortItems,
+    isValidSort,
+    loadSortPreference,
+    saveSortPreference
+} from './sorting.js';
 import {
     collection,
     addDoc,
@@ -23,6 +28,18 @@ const itemForm = document.getElementById('item-form');
 const itemInput = document.getElementById('item-input');
 const itemsList = document.getElementById('items-list');
 const filterButtons = document.querySelectorAll('.filter-btn');
+const sortSelect = document.getElementById('sort-select');
+
+// Contadores dos filtros.
+const countAll = document.getElementById('count-all');
+const countPending = document.getElementById('count-pending');
+const countCompleted = document.getElementById('count-completed');
+
+// Elementos da barra de progresso.
+const progressPercent = document.getElementById('progress-percent');
+const progressTrack = document.getElementById('progress-track');
+const progressFill = document.getElementById('progress-fill');
+const progressDescription = document.getElementById('progress-description');
 
 const completedActions = document.getElementById('completed-actions');
 const clearCompletedBtn = document.getElementById('clear-completed-btn');
@@ -33,6 +50,22 @@ export function initItems() {
     itemForm.addEventListener('submit', addItem);
 
     clearCompletedBtn.addEventListener('click', clearCompletedItems);
+
+    sortSelect.addEventListener('change', () => {
+
+        const mode = sortSelect.value;
+
+        if (!isValidSort(mode)) return;
+
+        state.currentSort = mode;
+
+        saveSortPreference(
+            state.currentUser?.uid,
+            mode
+        );
+
+        renderItems(state.cachedItems);
+    });
 
     filterButtons.forEach(button => {
         button.addEventListener('click', () => {
@@ -52,6 +85,13 @@ export function initItems() {
 // Monitora as tarefas da lista selecionada.
 export function listenToCurrentListItems() {
 
+    // Recupera a preferência de ordenação do usuário.
+    state.currentSort = loadSortPreference(
+        state.currentUser?.uid
+    );
+
+    sortSelect.value = state.currentSort;
+
     // Evita reiniciar um listener que já está ativo.
     if (
         state.currentListId &&
@@ -68,7 +108,7 @@ export function listenToCurrentListItems() {
     }
 
     state.cachedItems = [];
-    updateCompletedActions();
+    updateListSummary();
     state.listeningListId = null;
 
     itemsList.innerHTML = '';
@@ -94,19 +134,6 @@ export function listenToCurrentListItems() {
             ...docSnap.data()
         }));
 
-        // Ordena as tarefas da mais recente para a mais antiga.
-        state.cachedItems.sort((a, b) => {
-            const timeA = a.createdAt
-                ? a.createdAt.toMillis()
-                : Date.now();
-
-            const timeB = b.createdAt
-                ? b.createdAt.toMillis()
-                : Date.now();
-
-            return timeB - timeA;
-        });
-
         renderItems(state.cachedItems);
 
     }, (error) => {
@@ -115,7 +142,7 @@ export function listenToCurrentListItems() {
             state.listeningListId = null;
             state.cachedItems = [];
 
-            updateCompletedActions();
+            updateListSummary();
 
             itemsList.innerHTML = '';
 
@@ -131,7 +158,7 @@ export function listenToCurrentListItems() {
 function renderItems(items) {
     itemsList.innerHTML = '';
 
-    updateCompletedActions();
+    updateListSummary();
 
     const filteredItems = items.filter(item => {
         if (state.currentFilter === 'pending') {
@@ -160,7 +187,12 @@ function renderItems(items) {
         return;
     }
 
-    filteredItems.forEach(item => {
+    const sortedItems = sortItems(
+        filteredItems,
+        state.currentSort
+    );
+
+    sortedItems.forEach(item => {
         const li = document.createElement('li');
 
         li.className = `item-row ${item.completed ? 'completed' : ''}`;
@@ -356,22 +388,47 @@ async function deleteItem(itemId) {
     }
 }
 
+// Atualiza o resumo, o progresso e as ações da lista.
+function updateListSummary() {
+    const total = state.cachedItems.length;
 
-// Atualiza a visibilidade e o contador do botão.
-function updateCompletedActions() {
-    const count = state.cachedItems.filter(
+    const completed = state.cachedItems.filter(
         item => item.completed
     ).length;
 
+    const pending = total - completed;
+
+    // Calcula o progresso, evitando divisão por zero.
+    const percent = total > 0
+        ? Math.round((completed / total) * 100)
+        : 0;
+
+    // Atualiza os contadores dos filtros.
+    countAll.textContent = total;
+    countPending.textContent = pending;
+    countCompleted.textContent = completed;
+
+    // Atualiza a barra de progresso.
+    progressPercent.textContent = `${percent}%`;
+    progressFill.style.width = `${percent}%`;
+
+    progressTrack.setAttribute(
+        'aria-valuenow',
+        percent
+    );
+
+    progressDescription.textContent =
+        `${completed} de ${total} tarefas concluídas`;
+
+    // Controla a visibilidade do botão de limpeza.
     completedActions.classList.toggle(
         'hidden',
-        count === 0 || !state.currentListId
+        completed === 0 || !state.currentListId
     );
 
     clearCompletedLabel.textContent =
-        `Limpar concluídas (${count})`;
+        `Limpar concluídas (${completed})`;
 }
-
 
 // Exclui as tarefas concluídas da lista atual.
 async function clearCompletedItems() {

@@ -76,10 +76,76 @@
                 <button type="submit" class="btn-primary"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Adicionar</button>
             </form>
 
+            <!-- Progresso da lista -->
+            <section class="list-progress" aria-label="Progresso da lista">
+
+                <div class="progress-header">
+                    <span class="progress-title">Progresso da lista</span>
+                    <span id="progress-percent" class="progress-percent">0%</span>
+                </div>
+
+                <div
+                    id="progress-track"
+                    class="progress-track"
+                    role="progressbar"
+                    aria-label="Tarefas concluídas"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="0"
+                >
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+
+                <p id="progress-description" class="progress-description">
+                    0 de 0 tarefas concluídas
+                </p>
+
+            </section>
+
             <div class="filter-container">
-                <button class="filter-btn active" data-filter="all">Todas</button>
-                <button class="filter-btn" data-filter="pending">Pendentes</button>
-                <button class="filter-btn" data-filter="completed">Concluídas</button>
+                <button class="filter-btn active" data-filter="all">
+                    Todas (<span id="count-all">0</span>)
+                </button>
+
+                <button class="filter-btn" data-filter="pending">
+                    Pendentes (<span id="count-pending">0</span>)
+                </button>
+
+                <button class="filter-btn" data-filter="completed">
+                    Concluídas (<span id="count-completed">0</span>)
+                </button>
+            </div>
+
+            <!-- Ordenação das tarefas -->
+            <div class="sort-container">
+
+                <label for="sort-select" class="sort-label">
+
+                    <svg class="icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true">
+
+                        <path d="M4 6h16M4 12h11M4 18h6"/>
+
+                    </svg>
+
+                    Ordenar por
+
+                </label>
+
+                <select id="sort-select" class="sort-select">
+                    <option value="pending">Pendentes primeiro</option>
+                    <option value="recent">Mais recentes</option>
+                    <option value="old">Mais antigas</option>
+                    <option value="az">Alfabética (A–Z)</option>
+                    <option value="za">Alfabética (Z–A)</option>
+                </select>
+
             </div>
 
             <ul id="items-list" class="items-list">
@@ -108,7 +174,7 @@
                     </span>
                 </button>
             </div>
-            
+
         </main>
 
         <footer class="app-footer">
