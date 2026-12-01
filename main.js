@@ -459,6 +459,14 @@ function renderListMembers(listData) {
 
     const isOwner = listData.createdBy === currentUser.uid;
 
+    // Exibe os botões administrativos apenas para o proprietário.
+    editListBtn.classList.toggle('hidden', !isOwner);
+    deleteListBtn.classList.toggle('hidden', !isOwner);
+    shareListBtn.classList.toggle('hidden', !isOwner);
+
+    // Exibe a opção de sair apenas para membros convidados.
+    leaveListBtn.classList.toggle('hidden', isOwner);
+
     listData.members.forEach(email => {
         const span = document.createElement('span');
         span.className = 'member-badge';
@@ -474,12 +482,6 @@ function renderListMembers(listData) {
 
         membersList.appendChild(span);
     });
-
-    if (!isOwner) {
-        leaveListBtn.classList.remove('hidden');
-    } else {
-        leaveListBtn.classList.add('hidden');
-    }
 
     attachMemberEventListeners();
 }
