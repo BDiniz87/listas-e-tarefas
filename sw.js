@@ -1,6 +1,6 @@
 // Identificação e versão do cache.
 const CACHE_PREFIX = 'listas-tarefas-';
-const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const CACHE_NAME = `${CACHE_PREFIX}v5`;
 
 // Arquivos essenciais do aplicativo.
 const APP_FILES = [
