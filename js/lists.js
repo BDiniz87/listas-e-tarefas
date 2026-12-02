@@ -31,6 +31,50 @@ const newListBtn = document.getElementById('new-list-btn');
 const editListBtn = document.getElementById('edit-list-btn');
 const deleteListBtn = document.getElementById('delete-list-btn');
 
+// Recupera a última lista utilizada pelo usuário.
+function loadLastList() {
+    const userId = state.currentUser?.uid;
+
+    if (!userId) return null;
+
+    try {
+        return localStorage.getItem(
+            `listas-tarefas:last-list:${userId}`
+        );
+
+    } catch (error) {
+        console.warn(
+            'Não foi possível recuperar a última lista.',
+            error
+        );
+
+        return null;
+    }
+}
+
+// Salva a última lista utilizada pelo usuário.
+function saveLastList(listId) {
+    const userId = state.currentUser?.uid;
+
+    if (!userId) return;
+
+    try {
+        const key = `listas-tarefas:last-list:${userId}`;
+
+        if (listId) {
+            localStorage.setItem(key, listId);
+        } else {
+            localStorage.removeItem(key);
+        }
+
+    } catch (error) {
+        console.warn(
+            'Não foi possível salvar a última lista.',
+            error
+        );
+    }
+}
+
 // Inicializa os eventos de gerenciamento de listas.
 export function initLists() {
     createFirstListBtn.addEventListener('click', createNewList);
@@ -63,6 +107,8 @@ function isListOwner(list) {
 
 // Atualiza as tarefas e os membros da lista selecionada.
 function updateCurrentList() {
+    saveLastList(state.currentListId);
+
     listenToCurrentListItems();
     renderListMembers(getCurrentList());
 }
@@ -140,11 +186,25 @@ function renderLists() {
         listSelect.appendChild(option);
     });
 
-    // Preserva a seleção atual, caso a lista ainda exista.
-    if (!state.cachedLists.some(
+    // Verifica se a seleção atual continua disponível.
+    const currentListExists = state.cachedLists.some(
         list => list.id === state.currentListId
-    )) {
-        state.currentListId = state.cachedLists[0].id;
+    );
+
+    if (!currentListExists) {
+
+        // Recupera a última lista utilizada.
+        const lastListId = loadLastList();
+
+        // Verifica se o usuário ainda possui acesso.
+        const lastListExists = state.cachedLists.some(
+            list => list.id === lastListId
+        );
+
+        // Recupera a última lista ou seleciona a primeira.
+        state.currentListId = lastListExists
+            ? lastListId
+            : state.cachedLists[0].id;
     }
 
     listSelect.value = state.currentListId;
