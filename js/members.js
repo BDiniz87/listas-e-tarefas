@@ -1,3 +1,4 @@
+import { requireOnline } from './services/connection.js';
 import { db } from './services/firebase.js';
 import { state } from './state.js';
 import { handleError } from './utils.js';
@@ -110,6 +111,7 @@ async function shareList() {
     const list = getCurrentList();
 
     if (!isListOwner(list)) return;
+    if (!requireOnline()) return;
 
     const emailInput = await showPrompt({
         title: 'Compartilhar lista',
@@ -140,6 +142,7 @@ async function shareList() {
     });
 
     if (!emailInput || !isListOwner(list)) return;
+    if (!requireOnline()) return;
 
     const targetEmail = emailInput.trim().toLowerCase();
 
@@ -166,6 +169,7 @@ async function removeMember(email) {
     const list = getCurrentList();
 
     if (!isListOwner(list)) return;
+    if (!requireOnline()) return;
 
     const currentEmail = state.currentUser.email.toLowerCase();
 
@@ -179,6 +183,7 @@ async function removeMember(email) {
     });
 
     if (!confirmed || !isListOwner(list)) return;
+    if (!requireOnline()) return;
 
     try {
         await updateDoc(doc(db, "lists", list.id), {
@@ -201,6 +206,7 @@ async function leaveList() {
     const user = state.currentUser;
 
     if (!list || !user || isListOwner(list)) return;
+    if (!requireOnline()) return;
 
     const confirmed = await showConfirm({
         title: 'Sair da lista?',
@@ -213,6 +219,7 @@ async function leaveList() {
         !confirmed ||
         state.currentUser?.uid !== user.uid
     ) return;
+    if (!requireOnline()) return;
 
     try {
         await updateDoc(doc(db, "lists", list.id), {

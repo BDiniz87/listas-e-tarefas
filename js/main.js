@@ -15,18 +15,33 @@ import {
     clearLists
 } from './lists.js';
 
+import { initPWA } from './pwa.js';
+
+import {
+    initConnection,
+    resetConnection
+} from './services/connection.js';
+
 // Inicializa os módulos da aplicação.
 initItems();
 initMembers();
 initLists();
+initConnection();
 
 // Inicializa o gerenciamento da sessão.
 initAuth(
-    listenToUserLists,
     () => {
+        resetConnection();
+        listenToUserLists();
+    },
+    () => {
+        resetConnection();
+
         clearLists();
         clearMembers();
 
         document.getElementById('items-list').innerHTML = '';
     }
 );
+
+initPWA();

@@ -1,0 +1,71 @@
+/* Indicador de conexão */
+
+.connection-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px 14px;
+    margin-bottom: 16px;
+
+    border: 1px solid;
+    border-radius: 12px;
+
+    font-size: .85rem;
+}
+
+.connection-banner .icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+}
+
+.connection-banner strong {
+    display: block;
+    font-weight: 650;
+}
+
+.connection-banner p {
+    margin-top: 2px;
+    font-size: .78rem;
+}
+
+/* Estado offline */
+
+.connection-offline {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+}
+
+/* Estado de sincronização */
+
+.connection-syncing {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+/* Controle dos ícones */
+
+.connection-offline .connection-icon-sync,
+.connection-syncing .connection-icon-offline {
+    display: none;
+}
+
+/* Tema escuro */
+
+@media (prefers-color-scheme: dark) {
+
+    .connection-offline {
+        background: #422d13;
+        border-color: #854d0e;
+        color: #fde68a;
+    }
+
+    .connection-syncing {
+        background: #172f50;
+        border-color: #315c99;
+        color: #bfdbfe;
+    }
+}

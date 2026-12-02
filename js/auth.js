@@ -1,12 +1,18 @@
-import { auth, googleProvider } from './services/firebase.js';
+import { auth, googleProvider, db } from './services/firebase.js';
 import { state } from './state.js';
 import { handleError } from './utils.js';
+import { requireOnline } from './services/connection.js';
+import { showToast } from './components/toast.js';
 
 import {
     signInWithPopup,
     signOut,
     onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+import {
+    waitForPendingWrites
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // Elementos da interface de autenticação.
 const authContainer = document.getElementById('auth-container');
@@ -27,7 +33,11 @@ export function initAuth(onLogin, onLogout) {
 
     // Monitora as alterações na sessão do usuário.
     onAuthStateChanged(auth, (user) => {
+
+        clearSession();
+
         if (user) {
+
             state.currentUser = user;
 
             showUserProfile(user);
@@ -38,7 +48,6 @@ export function initAuth(onLogin, onLogout) {
             onLogin();
 
         } else {
-            clearSession();
 
             onLogout();
 
@@ -50,30 +59,106 @@ export function initAuth(onLogin, onLogout) {
 
 // Realiza o login com Google.
 async function login() {
+
+    if (!requireOnline()) return;
+    if (googleLoginBtn.disabled) return;
+
+    googleLoginBtn.disabled = true;
+
     try {
+
         await signInWithPopup(auth, googleProvider);
+
     } catch (error) {
+
         handleError(
             error,
             "Não foi possível realizar o login. Tente novamente."
         );
+
+    } finally {
+
+        googleLoginBtn.disabled = false;
+    }
+}
+
+// Aguarda as gravações pendentes com limite de tempo.
+async function waitForSync(timeout = 10000) {
+
+    let timer;
+
+    try {
+
+        await Promise.race([
+
+            waitForPendingWrites(db),
+
+            new Promise((_, reject) => {
+                timer = setTimeout(() => {
+                    reject(new Error('sync-timeout'));
+                }, timeout);
+            })
+        ]);
+
+    } finally {
+
+        clearTimeout(timer);
     }
 }
 
 // Encerra a sessão do usuário.
 async function logout() {
+
+    if (!requireOnline()) return;
+    if (logoutBtn.disabled) return;
+
+    const userId = state.currentUser?.uid;
+
+    if (!userId) return;
+
+    logoutBtn.disabled = true;
+
+    // Impede novas interações durante o encerramento.
+    appContainer.inert = true;
+
     try {
+
+        // Aguarda as gravações já pendentes no Firestore.
+        await waitForSync();
+
+        if (state.currentUser?.uid !== userId) return;
+        if (!requireOnline()) return;
+
         await signOut(auth);
+
     } catch (error) {
-        handleError(
-            error,
-            "Não foi possível sair da conta."
-        );
+
+        if (error.message === 'sync-timeout') {
+
+            showToast(
+                'Não foi possível concluir a sincronização. Tente sair novamente quando a conexão estiver estável.',
+                'warning',
+                6000
+            );
+
+        } else {
+
+            handleError(
+                error,
+                "Não foi possível sair da conta."
+            );
+        }
+
+    } finally {
+
+        logoutBtn.disabled = false;
+        appContainer.inert = false;
     }
 }
 
 // Exibe os dados do usuário autenticado.
 function showUserProfile(user) {
+
     userNameEl.textContent = user.displayName || "Usuário";
     userEmailEl.textContent = user.email || "";
 
@@ -94,11 +179,13 @@ function showUserProfile(user) {
 function clearSession() {
 
     if (state.unsubscribeLists) {
+
         state.unsubscribeLists();
         state.unsubscribeLists = null;
     }
 
     if (state.unsubscribeItems) {
+
         state.unsubscribeItems();
         state.unsubscribeItems = null;
     }
@@ -108,4 +195,14 @@ function clearSession() {
     state.cachedLists = [];
     state.cachedItems = [];
     state.listeningListId = null;
+
+    // Limpa os dados do perfil anterior.
+    userNameEl.textContent = '';
+    userEmailEl.textContent = '';
+
+    userPhotoEl.onerror = null;
+    userPhotoEl.removeAttribute('src');
+
+    // Limpa o campo de cadastro de tarefas.
+    document.getElementById('item-input').value = '';
 }

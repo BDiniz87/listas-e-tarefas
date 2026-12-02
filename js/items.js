@@ -1,3 +1,4 @@
+import { requireOnline } from './services/connection.js';
 import { db } from './services/firebase.js';
 import { state } from './state.js';
 import { escapeHtml, handleError } from './utils.js';
@@ -22,6 +23,9 @@ import {
     writeBatch,
     getDocsFromServer
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import {
+    updateConnectionMetadata
+} from './services/connection.js';
 
 // Elementos da interface.
 const itemForm = document.getElementById('item-form');
@@ -82,20 +86,42 @@ export function initItems() {
     });
 }
 
+// Controla a espera pela confirmação de uma lista.
+let waitingForListConfirmation = null;
+
 // Monitora as tarefas da lista selecionada.
 export function listenToCurrentListItems() {
 
-    // Recupera a preferência de ordenação do usuário.
-    state.currentSort = loadSortPreference(
-        state.currentUser?.uid
+    const listId = state.currentListId;
+    const userId = state.currentUser?.uid;
+
+    const currentList = state.cachedLists.find(
+        list => list.id === listId
     );
 
+    // Recupera a preferência de ordenação.
+    state.currentSort = loadSortPreference(userId);
     sortSelect.value = state.currentSort;
 
-    // Evita reiniciar um listener que já está ativo.
+    // Verifica se estamos aguardando a confirmação
+    // de uma lista com alterações pendentes.
+    if (waitingForListConfirmation) {
+
+        const sameList =
+            waitingForListConfirmation.listId === listId &&
+            waitingForListConfirmation.userId === userId;
+
+        if (sameList && currentList?.hasPendingWrites) {
+            return;
+        }
+
+        waitingForListConfirmation = null;
+    }
+
+    // Evita duplicar um listener ativo.
     if (
-        state.currentListId &&
-        state.listeningListId === state.currentListId &&
+        listId &&
+        state.listeningListId === listId &&
         state.unsubscribeItems
     ) {
         return;
@@ -108,14 +134,19 @@ export function listenToCurrentListItems() {
     }
 
     state.cachedItems = [];
-    updateListSummary();
     state.listeningListId = null;
+
+    updateListSummary();
+    updateConnectionMetadata('items', null);
 
     itemsList.innerHTML = '';
 
-    if (!state.currentListId) return;
+    if (!listId || !userId || !currentList) return;
 
-    const listId = state.currentListId;
+    // Registra se a lista possui gravações pendentes
+    // no momento em que o listener é iniciado.
+    const startedWithPendingWrites =
+        currentList.hasPendingWrites === true;
 
     const q = query(
         collection(db, "items"),
@@ -124,22 +155,81 @@ export function listenToCurrentListItems() {
 
     state.listeningListId = listId;
 
-    state.unsubscribeItems = onSnapshot(q, (snapshot) => {
+    state.unsubscribeItems = onSnapshot(
+        q,
+        { includeMetadataChanges: true },
 
-        // Ignora resultados de uma lista anterior.
-        if (state.currentListId !== listId) return;
+        (snapshot) => {
 
-        state.cachedItems = snapshot.docs.map(docSnap => ({
-            id: docSnap.id,
-            ...docSnap.data()
-        }));
+            // Ignora resultados de outra lista ou sessão.
+            if (
+                state.currentListId !== listId ||
+                state.currentUser?.uid !== userId
+            ) return;
 
-        renderItems(state.cachedItems);
+            updateConnectionMetadata(
+                'items',
+                snapshot.metadata
+            );
 
-    }, (error) => {
-    if (state.listeningListId === listId) {
+            state.cachedItems = snapshot.docs.map(docSnap => ({
+                id: docSnap.id,
+                ...docSnap.data()
+            }));
+
+            renderItems(state.cachedItems);
+        },
+
+        (error) => {
+
+            if (
+                state.listeningListId !== listId ||
+                state.currentUser?.uid !== userId
+            ) return;
+
             state.unsubscribeItems = null;
             state.listeningListId = null;
+
+            const updatedList = state.cachedLists.find(
+                list => list.id === listId
+            );
+
+            updateConnectionMetadata('items', {
+                fromCache: true,
+                hasPendingWrites: false
+            });
+
+            // Trata uma possível consulta realizada
+            // antes da confirmação da lista no servidor.
+            if (
+                error.code === 'permission-denied' &&
+                startedWithPendingWrites &&
+                updatedList
+            ) {
+
+                console.warn(
+                    'Aguardando confirmação da lista:',
+                    listId
+                );
+
+                if (updatedList.hasPendingWrites) {
+
+                    waitingForListConfirmation = {
+                        listId,
+                        userId
+                    };
+
+                } else {
+
+                    // A confirmação já chegou.
+                    // Reinicia o listener.
+                    listenToCurrentListItems();
+                }
+
+                return;
+            }
+
+            // Demais erros continuam sendo informados.
             state.cachedItems = [];
 
             updateListSummary();
@@ -151,7 +241,7 @@ export function listenToCurrentListItems() {
                 "Não foi possível carregar as tarefas."
             );
         }
-    });
+    );
 }
 
 // Exibe as tarefas conforme o filtro selecionado.
@@ -444,6 +534,7 @@ async function clearCompletedItems() {
     );
 
     if (completedItems.length === 0) return;
+    if (!requireOnline()) return;
 
     const confirmed = await showConfirm({
         title: 'Limpar tarefas concluídas?',
@@ -458,6 +549,8 @@ async function clearCompletedItems() {
         state.currentUser?.uid !== userId
     ) return;
 
+    if (!requireOnline()) return;
+
     clearCompletedBtn.disabled = true;
 
     try {
@@ -469,6 +562,8 @@ async function clearCompletedItems() {
         );
 
         const snapshot = await getDocsFromServer(q);
+
+        if (!requireOnline()) return;
 
         if (
             state.currentListId !== listId ||

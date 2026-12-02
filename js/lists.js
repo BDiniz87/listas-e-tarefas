@@ -1,3 +1,4 @@
+import { requireOnline } from './services/connection.js';
 import { db } from './services/firebase.js';
 import { state } from './state.js';
 import { handleError } from './utils.js';
@@ -7,7 +8,7 @@ import { renderListMembers, clearMembers } from './members.js';
 
 import {
     collection,
-    addDoc,
+    setDoc,
     updateDoc,
     doc,
     query,
@@ -20,6 +21,10 @@ import {
 
 import { showPrompt, showConfirm } from './components/modal.js';
 import { showToast } from './components/toast.js';
+import { preloadListsForOffline } from './services/offline.js';
+import {
+    updateConnectionMetadata
+} from './services/connection.js';
 
 // Elementos da interface.
 const emptyState = document.getElementById('empty-state');
@@ -30,6 +35,8 @@ const createFirstListBtn = document.getElementById('create-first-list-btn');
 const newListBtn = document.getElementById('new-list-btn');
 const editListBtn = document.getElementById('edit-list-btn');
 const deleteListBtn = document.getElementById('delete-list-btn');
+// Controla a seleção automática de uma lista recém-criada.
+let pendingListSelection = null;
 
 // Recupera a última lista utilizada pelo usuário.
 function loadLastList() {
@@ -87,6 +94,14 @@ export function initLists() {
 
         updateCurrentList();
     });
+    // Tenta preparar as listas quando a conexão retorna.
+    window.addEventListener('online', () => {
+        const confirmedLists = state.cachedLists.filter(
+            list => !list.hasPendingWrites
+        );
+
+        void preloadListsForOffline(confirmedLists);
+    });
 }
 
 // Retorna os dados da lista selecionada.
@@ -138,18 +153,37 @@ export function listenToUserLists() {
             state.currentUser.email.toLowerCase()
         )
     );
+    state.unsubscribeLists = onSnapshot(
+        q,
+        { includeMetadataChanges: true },
+        (snapshot) => {
+        
+            updateConnectionMetadata('lists', snapshot.metadata);
 
-    state.unsubscribeLists = onSnapshot(q, (snapshot) => {
+            state.cachedLists = snapshot.docs.map(docSnap => ({
+                id: docSnap.id,
+                ...docSnap.data(),
+                hasPendingWrites: docSnap.metadata.hasPendingWrites
+            }));
 
-        state.cachedLists = snapshot.docs.map(docSnap => ({
-            id: docSnap.id,
-            ...docSnap.data()
-        }));
+            renderLists();
+        // Prepara as demais listas para utilização offline.
+        if (!snapshot.metadata.fromCache) {
 
-        renderLists();
+            const confirmedLists = state.cachedLists.filter(
+                list => !list.hasPendingWrites
+            );
+
+            void preloadListsForOffline(confirmedLists);
+        }
 
     }, (error) => {
         state.unsubscribeLists = null;
+
+        updateConnectionMetadata('lists', {
+            fromCache: true,
+            hasPendingWrites: false
+        });
 
         handleError(
             error,
@@ -185,6 +219,23 @@ function renderLists() {
 
         listSelect.appendChild(option);
     });
+
+    // Seleciona automaticamente uma lista recém-criada,
+    // assim que ela estiver disponível no cache local.
+    if (pendingListSelection) {
+
+        if (pendingListSelection.userId !== state.currentUser?.uid) {
+
+            pendingListSelection = null;
+
+        } else if (state.cachedLists.some(
+            list => list.id === pendingListSelection.listId
+        )) {
+
+            state.currentListId = pendingListSelection.listId;
+            pendingListSelection = null;
+        }
+    }
 
     // Verifica se a seleção atual continua disponível.
     const currentListExists = state.cachedLists.some(
@@ -228,8 +279,18 @@ async function createNewList() {
 
     if (!listName || state.currentUser?.uid !== user.uid) return;
 
+    // Gera o identificador antes de gravar no Firestore.
+    const newListRef = doc(collection(db, "lists"));
+
+    // Solicita a seleção assim que a lista aparecer no cache.
+    pendingListSelection = {
+        listId: newListRef.id,
+        userId: user.uid
+    };
+
     try {
-        const newListRef = await addDoc(collection(db, "lists"), {
+
+        await setDoc(newListRef, {
             title: listName.trim(),
             createdBy: user.uid,
             members: [user.email.toLowerCase()],
@@ -238,17 +299,17 @@ async function createNewList() {
 
         if (state.currentUser?.uid !== user.uid) return;
 
-        state.currentListId = newListRef.id;
-
-        if (state.cachedLists.some(
-            list => list.id === newListRef.id
-        )) {
-            renderLists();
-        }
-
         showToast('Lista criada com sucesso!', 'success');
 
     } catch (error) {
+
+        // Cancela a seleção pendente em caso de falha.
+        if (pendingListSelection?.listId === newListRef.id) {
+            pendingListSelection = null;
+        }
+
+        if (state.currentUser?.uid !== user.uid) return;
+
         handleError(
             error,
             "Não foi possível criar a lista."
@@ -296,6 +357,7 @@ async function deleteCurrentList() {
     const list = getCurrentList();
 
     if (!isListOwner(list)) return;
+    if (!requireOnline()) return;
 
     const confirmed = await showConfirm({
         title: 'Excluir lista?',
@@ -305,6 +367,7 @@ async function deleteCurrentList() {
     });
 
     if (!confirmed || !isListOwner(list)) return;
+    if (!requireOnline()) return;
 
     deleteListBtn.disabled = true;
 
@@ -315,6 +378,8 @@ async function deleteCurrentList() {
         );
 
         const itemsSnapshot = await getDocsFromServer(itemsQuery);
+
+        if (!requireOnline()) return;
 
         if (itemsSnapshot.size > 499) {
             showToast(
